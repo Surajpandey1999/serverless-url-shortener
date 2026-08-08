@@ -9,20 +9,21 @@ the AWS Free Tier for low traffic.
 
 ---
 
-## Architecture
+
+##  Architecture
 
 ```mermaid
 flowchart LR
-    U[User Browser] -->|1. Open website| S3[S3 Static Website\nfrontend/index.html]
-    U -->|2. POST /shorten| APIGW[API Gateway]
-    APIGW --> L1[Lambda\ncreate_short_url]
-    L1 -->|put_item| DDB[(DynamoDB\nurl-shortener-table)]
+    U[User Browser] --> S3[Amazon S3]
+    U -->|Create Short URL| API[Amazon API Gateway]
 
-    U -->|3. GET /{shortCode}| APIGW
-    APIGW --> L2[Lambda\nredirect]
-    L2 -->|get_item| DDB
-    L2 -->|301 redirect| U
-```
+    API --> L1[AWS Lambda - Create URL]
+    L1 --> DB[(Amazon DynamoDB)]
+
+    U -->|Open Short URL| API2[Amazon API Gateway]
+    API2 --> L2[AWS Lambda - Redirect]
+    L2 --> DB
+    L2 --> U
 
 **Flow:**
 1. User opens the static site (hosted on **S3**) and pastes a long URL.
