@@ -34,10 +34,8 @@ https://www.google.com
 flowchart TD
     A[User / Client] -->|POST /shorten| B[Amazon API Gateway]
     B --> C[AWS Lambda]
-
     C -->|Generate short code| D[Amazon DynamoDB]
     D -->|Store short code + original URL| C
-
     C -->|JSON Response| B
     B --> A
 
@@ -47,9 +45,6 @@ flowchart TD
     D2 -->|Original URL| C2
     C2 -->|HTTP 301 Redirect| B2
     B2 --> A2
-```
-
----
 
 # 🔄 Request Flow
 
@@ -97,18 +92,17 @@ Destination Website
 
 # 🛠️ Technologies Used
 
-| Technology             | Purpose                                 |
-| ---------------------- | --------------------------------------- |
-| **AWS Lambda**         | Serverless backend logic                |
-| **Amazon API Gateway** | HTTP API endpoints                      |
-| **Amazon DynamoDB**    | Stores short codes and original URLs    |
-| **Amazon CloudWatch**  | Lambda execution logs and monitoring    |
-| **AWS SAM**            | Infrastructure and deployment framework |
-| **Python**             | Lambda backend implementation           |
-| **Git**                | Version control                         |
-| **GitHub**             | Source code hosting                     |
-| **PowerShell / cURL**  | API testing                             |
-
+| Technology | Purpose |
+|---|---|
+| **AWS Lambda** | Serverless backend logic |
+| **Amazon API Gateway** | HTTP API endpoints |
+| **Amazon DynamoDB** | Stores short codes and original URLs |
+| **Amazon CloudWatch** | Lambda execution logs and monitoring |
+| **AWS SAM** | Infrastructure and deployment framework |
+| **Python** | Lambda backend implementation |
+| **Git** | Version control |
+| **GitHub** | Source code hosting |
+| **PowerShell / cURL** | API testing |
 ---
 
 # 📌 API Documentation
