@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Serverless URL Shortener</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+  }
+  .card {
+    background: #1e293b;
+    padding: 40px;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 480px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  h1 { font-size: 1.4rem; margin-bottom: 8px; }
+  p.sub { color: #94a3b8; margin-top: 0; margin-bottom: 24px; font-size: 0.9rem; }
+  input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #0f172a;
+    color: #e2e8f0;
+    box-sizing: border-box;
+    font-size: 0.95rem;
+  }
+  button {
+    margin-top: 14px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: #6366f1;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  button:hover { background: #4f46e5; }
+  #result {
+    margin-top: 20px;
+    padding: 14px;
+    border-radius: 8px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    word-break: break-all;
+    display: none;
+    font-size: 0.9rem;
+  }
+  #result a { color: #818cf8; }
+  .error { color: #f87171; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🔗 Serverless URL Shortener</h1>
+    <p class="sub">Built with AWS Lambda + API Gateway + DynamoDB + S3</p>
+
+    <input type="text" id="longUrl" placeholder="Paste a long URL, e.g. https://example.com/..." />
+    <button onclick="shortenUrl()">Shorten URL</button>
+
+    <div id="result"></div>
+  </div>
+
+<script>
+  // Replace this with your deployed API Gateway endpoint after `sam deploy`
+  const API_ENDPOINT = "https://YOUR_API_ID.execute-api.YOUR_REGION.amazonaws.com/prod";
+
+  async function shortenUrl() {
+    const longUrl = document.getElementById("longUrl").value.trim();
+    const resultBox = document.getElementById("result");
+    resultBox.style.display = "block";
+
+    if (!longUrl) {
+      resultBox.innerHTML = '<span class="error">Please enter a URL.</span>';
+      return;
+    }
+
+    resultBox.textContent = "Shortening...";
+
+    try {
+      const res = await fetch(`${API_ENDPOINT}/shorten`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: longUrl }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        resultBox.innerHTML = `<span class="error">${data.error || "Something went wrong"}</span>`;
+        return;
+      }
+
+      resultBox.innerHTML = `Short URL: <a href="${data.short_url}" target="_blank">${data.short_url}</a>`;
+    } catch (err) {
+      resultBox.innerHTML = `<span class="error">Request failed: ${err.message}</span>`;
+    }
+  }
+</script>
+</body>
+</html>
