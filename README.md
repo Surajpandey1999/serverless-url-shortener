@@ -10,33 +10,32 @@ the AWS Free Tier for low traffic.
 ---
 
 
-##  Architecture
+## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-    U[User Browser] --> S3[Amazon S3]
-    U -->|Create Short URL| API[Amazon API Gateway]
+    A[User Browser] --> B[Amazon S3]
+    A -->|Create Short URL| C[API Gateway]
+    C --> D[Lambda Create URL]
+    D --> E[(DynamoDB)]
 
-    API --> L1[AWS Lambda - Create URL]
-    L1 --> DB[(Amazon DynamoDB)]
+    A -->|Open Short URL| F[API Gateway]
+    F --> G[Lambda Redirect]
+    G --> E
+    G --> A
+```
 
-    U -->|Open Short URL| API2[Amazon API Gateway]
-    API2 --> L2[AWS Lambda - Redirect]
-    L2 --> DB
-    L2 --> U
+### 🔄 Flow
 
-**Flow:**
-1. User opens the static site (hosted on **S3**) and pastes a long URL.
-2. The frontend calls **API Gateway → POST /shorten**, which triggers the
-   `create_short_url` **Lambda**. It generates a random 6-character code and
-   saves `short_code → long_url` in **DynamoDB**.
-3. Visiting the short link hits **API Gateway → GET /{shortCode}**, which
-   triggers the `redirect` **Lambda**. It looks up the code in DynamoDB and
-   responds with an HTTP `301` redirect to the original URL.
+1. User opens the frontend hosted on Amazon S3.
+2. User submits a long URL.
+3. API Gateway sends the request to AWS Lambda.
+4. Lambda generates a short code and stores the URL mapping in DynamoDB.
+5. When the short URL is opened, API Gateway invokes the redirect Lambda.
+6. Lambda retrieves the original URL from DynamoDB.
+7. The user is redirected to the original URL.
 
----
-
-## AWS Services Used
+## ☁️ AWS Services Used
 
 | Service | Purpose |
 |---|---|
