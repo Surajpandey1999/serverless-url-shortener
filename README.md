@@ -1,8 +1,8 @@
 # 🔗 Serverless URL Shortener
 
-A serverless URL shortener built using **AWS Lambda, Amazon API Gateway, Amazon DynamoDB, and Amazon CloudWatch**.
+A production-style **serverless URL shortening application** built using **AWS Lambda, Amazon API Gateway, Amazon DynamoDB, Amazon CloudWatch, AWS SAM, and Python**.
 
-The application accepts a long URL, generates a unique short code, stores the mapping in DynamoDB, and redirects users to the original URL using an HTTP **301 Moved Permanently** response.
+The application accepts a long URL, generates a unique short code, stores the URL mapping in DynamoDB, and redirects users to the original URL using an HTTP **301 Moved Permanently** response.
 
 ---
 
@@ -14,13 +14,33 @@ The application accepts a long URL, generates a unique short code, stores the ma
 https://74xjfdgza9.execute-api.us-east-1.amazonaws.com/Stage
 ```
 
-### Example Short URL
+### Create Short URL
+
+```text
+POST /shorten
+```
+
+### Redirect Endpoint
+
+```text
+GET /{short_code}
+```
+
+### Verified Example
+
+Short code:
+
+```text
+dfbnk5
+```
+
+Short URL:
 
 ```text
 https://74xjfdgza9.execute-api.us-east-1.amazonaws.com/Stage/dfbnk5
 ```
 
-The short URL was successfully tested and redirects to:
+The endpoint was successfully tested with an HTTP 301 redirect to:
 
 ```text
 https://www.google.com
@@ -32,59 +52,67 @@ https://www.google.com
 
 ```mermaid
 flowchart TD
-    A[User / Client] -->|POST /shorten| B[Amazon API Gateway]
-    B --> C[AWS Lambda]
-    C -->|Generate short code| D[Amazon DynamoDB]
-    D -->|Store short code + original URL| C
-    C -->|JSON Response| B
-    B --> A
+    U[User / Client] -->|POST /shorten| API[Amazon API Gateway]
+    API --> L[AWS Lambda]
+    L -->|Generate short code| DB[Amazon DynamoDB]
+    DB -->|Store URL mapping| L
+    L -->|JSON response| API
+    API --> U
 
-    A2[User / Browser] -->|GET /short_code| B2[Amazon API Gateway]
-    B2 --> C2[AWS Lambda]
-    C2 -->|Lookup short code| D2[Amazon DynamoDB]
-    D2 -->|Original URL| C2
-    C2 -->|HTTP 301 Redirect| B2
-    B2 --> A2
+    B[Browser] -->|GET /short_code| API2[Amazon API Gateway]
+    API2 --> L2[AWS Lambda]
+    L2 -->|Lookup short code| DB2[Amazon DynamoDB]
+    DB2 -->|Return original URL| L2
+    L2 -->|HTTP 301 Redirect| API2
+    API2 --> B
 
-# 🔄 Request Flow
+    L --> CW[Amazon CloudWatch]
+    L2 --> CW
+```
 
-## URL Creation
+---
+
+# 🔄 Application Flow
+
+## 1. URL Shortening Flow
 
 ```text
 Client
-  ↓
+   ↓
 POST /shorten
-  ↓
+   ↓
 Amazon API Gateway
-  ↓
+   ↓
 AWS Lambda
-  ↓
+   ↓
 Generate unique short code
-  ↓
+   ↓
 Amazon DynamoDB
-  ↓
-Return short URL
-  ↓
+   ↓
+Store short_code + original URL
+   ↓
+Return JSON response
+   ↓
 Client
 ```
 
-## URL Redirection
+## 2. URL Redirection Flow
 
 ```text
 Browser
-  ↓
+   ↓
 GET /{short_code}
-  ↓
+   ↓
 Amazon API Gateway
-  ↓
+   ↓
 AWS Lambda
-  ↓
+   ↓
 DynamoDB lookup
-  ↓
+   ↓
 Retrieve original URL
-  ↓
+   ↓
 HTTP 301 Redirect
-  ↓
+   ↓
 Destination Website
 ```
 
@@ -92,17 +120,18 @@ Destination Website
 
 # 🛠️ Technologies Used
 
-| Technology | Purpose |
-|---|---|
-| **AWS Lambda** | Serverless backend logic |
-| **Amazon API Gateway** | HTTP API endpoints |
-| **Amazon DynamoDB** | Stores short codes and original URLs |
-| **Amazon CloudWatch** | Lambda execution logs and monitoring |
-| **AWS SAM** | Infrastructure and deployment framework |
-| **Python** | Lambda backend implementation |
-| **Git** | Version control |
-| **GitHub** | Source code hosting |
-| **PowerShell / cURL** | API testing |
+| Technology             | Purpose                                                |
+| ---------------------- | ------------------------------------------------------ |
+| **AWS Lambda**         | Executes serverless backend logic                      |
+| **Amazon API Gateway** | Provides HTTP API endpoints                            |
+| **Amazon DynamoDB**    | Stores short codes and original URLs                   |
+| **Amazon CloudWatch**  | Monitoring, logs, request tracking and troubleshooting |
+| **AWS SAM**            | Infrastructure-as-Code and serverless deployment       |
+| **Python**             | Backend Lambda implementation                          |
+| **Git**                | Version control                                        |
+| **GitHub**             | Source code hosting                                    |
+| **PowerShell / cURL**  | API testing                                            |
+
 ---
 
 # 📌 API Documentation
@@ -111,7 +140,7 @@ Destination Website
 
 ### Endpoint
 
-```http
+```text
 POST /shorten
 ```
 
@@ -123,7 +152,7 @@ https://74xjfdgza9.execute-api.us-east-1.amazonaws.com/Stage/shorten
 
 ### Request Headers
 
-```http
+```text
 Content-Type: application/json
 ```
 
@@ -135,7 +164,7 @@ Content-Type: application/json
 }
 ```
 
-### PowerShell Example
+### PowerShell Request
 
 ```powershell
 $body = @{
@@ -164,13 +193,13 @@ Invoke-RestMethod `
 
 ### Endpoint
 
-```http
+```text
 GET /{short_code}
 ```
 
 ### Example
 
-```http
+```text
 GET /dfbnk5
 ```
 
@@ -193,15 +222,15 @@ HTTP/1.1 301 Moved Permanently
 Location: https://www.google.com
 ```
 
-The browser/client follows the `Location` header and opens the original URL.
+The browser or HTTP client follows the `Location` header and opens the original destination.
 
 ---
 
-# 🗄️ DynamoDB
+# 🗄️ DynamoDB Data Model
 
 The application stores the relationship between the generated short code and the original URL.
 
-### Example DynamoDB Record
+### Example Record
 
 ```json
 {
@@ -210,13 +239,25 @@ The application stores the relationship between the generated short code and the
 }
 ```
 
-The `dfbnk5` record was successfully verified in the DynamoDB table during testing.
+### Data Flow
+
+```text
+short_code
+    ↓
+DynamoDB lookup
+    ↓
+original URL
+    ↓
+HTTP 301 redirect
+```
+
+The `dfbnk5` record was successfully verified in DynamoDB during testing.
 
 ---
 
-# 📊 Monitoring with CloudWatch
+# 📊 Monitoring with Amazon CloudWatch
 
-AWS Lambda automatically sends execution information to **Amazon CloudWatch Logs**.
+AWS Lambda automatically sends execution information to Amazon CloudWatch Logs.
 
 CloudWatch can be used to monitor:
 
@@ -226,109 +267,26 @@ CloudWatch can be used to monitor:
 * Application logs
 * Errors
 * Function performance
+* Troubleshooting information
 
 ### Verified Lambda Invocation
 
 ```text
-RequestId: 152e1bc0-3177-4ddc-af08-74157f9332da
-Duration: approximately 92 ms
-Status: Invocation recorded successfully
-```
+Request ID:
+152e1bc0-3177-4ddc-af08-74157f9332da
 
----
+Duration:
+Approximately 92 ms
 
-# 🚀 Deployment
-
-This project uses **AWS SAM (Serverless Application Model)** for infrastructure and deployment.
-
-## Prerequisites
-
-Install and configure:
-
-* AWS Account
-* AWS CLI
-* AWS SAM CLI
-* Python
-* Git
-* GitHub account
-
----
-
-## Verify AWS CLI
-
-```bash
-aws --version
-```
-
-## Verify AWS SAM
-
-```bash
-sam --version
-```
-
-## Verify AWS Authentication
-
-```bash
-aws sts get-caller-identity
-```
-
----
-
-# 📦 Clone the Repository
-
-```bash
-git clone https://github.com/surajpandey1999/serverless-url-shortener.git
-```
-
-Enter the project directory:
-
-```bash
-cd serverless-url-shortener
-```
-
----
-
-# 🔨 Build the Application
-
-Run:
-
-```bash
-sam build
-```
-
-This builds the serverless application using the infrastructure defined in `template.yaml`.
-
----
-
-# 🚀 Deploy the Application
-
-For the first deployment, run:
-
-```bash
-sam deploy --guided
-```
-
-During guided deployment, AWS SAM may ask for:
-
-* Stack name
-* AWS Region
-* Confirmation of changes
-* IAM role creation
-* Deployment configuration
-
-After successful deployment, SAM provides the API Gateway endpoint.
-
-Example:
-
-```text
-https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/Stage
+Status:
+Invocation recorded successfully
 ```
 
 ---
 
 # 🧪 Testing
 
-## Test URL Creation
+## Test 1 — Create Short URL
 
 ```powershell
 $body = @{
@@ -353,9 +311,9 @@ Invoke-RestMethod `
 
 ---
 
-## Test Redirect
+## Test 2 — Redirect
 
-Replace `abc123` with the generated short code:
+Replace `abc123` with the generated short code.
 
 ```powershell
 curl.exe -i "https://74xjfdgza9.execute-api.us-east-1.amazonaws.com/Stage/abc123"
@@ -370,20 +328,110 @@ Location: https://www.youtube.com
 
 ---
 
-# 🔍 Verified Project Tests
+# ✅ Verified Project Tests
 
-The following functionality has been successfully tested:
+The following components and flows have been tested:
 
-* [x] API Gateway POST endpoint
-* [x] Lambda invocation
-* [x] Short-code generation
-* [x] DynamoDB write
-* [x] DynamoDB record verification
-* [x] API Gateway GET endpoint
-* [x] DynamoDB lookup
-* [x] HTTP 301 redirect
-* [x] CloudWatch Lambda logs
-* [x] End-to-end URL shortening flow
+* ✅ API Gateway POST endpoint
+* ✅ Lambda invocation
+* ✅ Short-code generation
+* ✅ DynamoDB write
+* ✅ DynamoDB record verification
+* ✅ API Gateway GET endpoint
+* ✅ DynamoDB lookup
+* ✅ HTTP 301 redirect
+* ✅ CloudWatch Lambda logs
+* ✅ End-to-end URL shortening flow
+
+---
+
+# 🚀 Deployment
+
+This project uses **AWS SAM (Serverless Application Model)** for infrastructure management and deployment.
+
+## Prerequisites
+
+Install and configure:
+
+* AWS Account
+* AWS CLI
+* AWS SAM CLI
+* Python
+* Git
+* GitHub account
+
+---
+
+## Verify AWS CLI
+
+```powershell
+aws --version
+```
+
+## Verify AWS SAM
+
+```powershell
+sam --version
+```
+
+## Verify AWS Authentication
+
+```powershell
+aws sts get-caller-identity
+```
+
+---
+
+# 📦 Clone the Repository
+
+```powershell
+git clone https://github.com/surajpandey1999/serverless-url-shortener.git
+```
+
+Enter the project directory:
+
+```powershell
+cd serverless-url-shortener
+```
+
+---
+
+# 🔨 Build the Application
+
+Run:
+
+```powershell
+sam build
+```
+
+AWS SAM uses `template.yaml` to build the serverless application and prepare the Lambda deployment package.
+
+---
+
+# 🚀 Deploy the Application
+
+For the first deployment:
+
+```powershell
+sam deploy --guided
+```
+
+During guided deployment, SAM may ask for:
+
+* Stack name
+* AWS Region
+* Confirmation of changes
+* IAM role creation
+* Deployment configuration
+* Saving configuration for future deployments
+
+After successful deployment, SAM provides the API Gateway endpoint.
+
+Example:
+
+```text
+https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/Stage
+```
 
 ---
 
@@ -394,35 +442,45 @@ serverless-url-shortener/
 │
 ├── template.yaml
 ├── README.md
+├── LICENSE
+├── .gitignore
 │
 ├── src/
-│   └── ...
+│   └── Lambda backend source code
 │
-├── frontend/
-│   └── ...
-│
-└── ...
+└── frontend/
+    └── Frontend application files
 ```
 
-## Important Files
+---
 
-### `template.yaml`
+# 📄 Important Files
 
-Defines the AWS serverless infrastructure and resources.
+## `template.yaml`
 
-### `src/`
+Defines the AWS serverless infrastructure and resources used by the application.
 
-Contains the backend Lambda application code.
+It is used by AWS SAM to provision and deploy the required cloud resources.
 
-### `frontend/`
+## `src/`
 
-Contains the frontend application files, if enabled and deployed as part of the project.
+Contains the Python backend Lambda implementation.
+
+## `frontend/`
+
+Contains frontend application files used by the project.
+
+## `README.md`
+
+Contains project documentation, architecture, API documentation, deployment instructions and testing examples.
 
 ---
 
 # 🔐 Security Considerations
 
-For production use, the following improvements are recommended:
+The current project is designed primarily for educational and portfolio purposes.
+
+For production deployment, additional security controls should be considered:
 
 * URL validation
 * Input sanitization
@@ -431,16 +489,18 @@ For production use, the following improvements are recommended:
 * Least-privilege IAM policies
 * DynamoDB encryption
 * CloudWatch alarms
-* Abuse and malicious URL protection
+* Malicious URL protection
+* Abuse prevention
+* Authentication where required
 * Custom domain
 * HTTPS enforcement
-* Authentication where required
+* API throttling
 
 ---
 
 # 💡 Future Improvements
 
-Possible future enhancements include:
+Potential improvements include:
 
 * Custom URL aliases
 * URL expiration
@@ -449,33 +509,92 @@ Possible future enhancements include:
 * Custom domain
 * Frontend dashboard
 * User authentication
-* Rate limiting
 * Advanced URL validation
+* Rate limiting
 * CloudWatch alarms
 * AWS WAF integration
-* CI/CD using GitHub Actions
+* GitHub Actions CI/CD
+* Automated testing
 * Infrastructure-as-Code improvements
+* Custom analytics dashboard
+
+---
+
+# 📈 Future Architecture
+
+The application can be extended into a more complete production architecture:
+
+```text
+                    ┌──────────────────┐
+                    │      Users       │
+                    └────────┬─────────┘
+                             │
+                             ▼
+                    ┌──────────────────┐
+                    │   API Gateway    │
+                    └────────┬─────────┘
+                             │
+                             ▼
+                    ┌──────────────────┐
+                    │   AWS Lambda     │
+                    └───────┬──────────┘
+                            │
+                 ┌──────────┴──────────┐
+                 ▼                     ▼
+        ┌─────────────────┐    ┌─────────────────┐
+        │   DynamoDB      │    │   CloudWatch    │
+        │ URL Mappings    │    │ Logs & Alarms   │
+        └─────────────────┘    └─────────────────┘
+
+                    Future additions
+                            │
+             ┌──────────────┼──────────────┐
+             ▼              ▼              ▼
+        ┌─────────┐    ┌──────────┐   ┌──────────┐
+        │   WAF   │    │ Custom   │   │ GitHub   │
+        │         │    │ Domain   │   │ Actions  │
+        └─────────┘    └──────────┘   └──────────┘
+```
+
+---
+
+# 🎯 Key Learning Outcomes
+
+Through this project, the following AWS and DevOps concepts were implemented:
+
+* Serverless architecture
+* AWS Lambda
+* API Gateway
+* DynamoDB
+* CloudWatch monitoring
+* AWS SAM
+* Infrastructure-as-Code concepts
+* REST API development
+* HTTP status codes
+* HTTP 301 redirects
+* NoSQL data storage
+* AWS resource integration
+* API testing
+* Git and GitHub
+* Cloud deployment
+* Application monitoring
 
 ---
 
 # 👨‍💻 Author
 
-**Suraj Pandey**
+## Suraj Pandey
 
-### GitHub
+GitHub:
 
-```text
 https://github.com/surajpandey1999
-```
 
-### Repository
+Repository:
 
-```text
 https://github.com/surajpandey1999/serverless-url-shortener
-```
 
 ---
 
 # 📄 License
 
-This project is intended for educational and portfolio purposes.
+This project is intended for **educational and portfolio purposes** and is distributed under the MIT License.
